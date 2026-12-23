@@ -1,0 +1,61 @@
+import { Theme, App } from "theme.slint";
+import { Label, Heading, Button, Field, Page } from "widgets.slint";
+import { Avatar } from "avatar.slint";
+
+component Card inherits Rectangle {
+    background: Theme.surface;
+    border-radius: 14px;
+    VerticalLayout {
+        padding: 14px;
+        spacing: 10px;
+        @children
+    }
+}
+
+export component MorePage inherits Page {
+    property <bool> confirm-delete;
+    Heading { text: "More"; }
+    Card {
+        HorizontalLayout {
+            spacing: 12px;
+            Avatar { width: 56px; height: 56px; look: App.my-look; head-only: true; }
+            VerticalLayout {
+                alignment: center;
+                Label { text: App.username; font-weight: 700; font-size: 16px; }
+                Label { text: App.bits + " Bits"; color: Theme.gold; }
+            }
+        }
+    }
+    Card {
+        Label { text: "Change password"; font-weight: 700; }
+        old := Field { placeholder: "Current password"; secret: true; }
+        new := Field { placeholder: "New password (8+ characters)"; secret: true; }
+        Button {
+            text: "Update password";
+            clicked => { if App.change-password(old.text, new.text) { old.text = ""; new.text = ""; } }
+        }
+    }
+    Card {
+        Label { text: "About"; font-weight: 700; }
+        Label {
+            text: "Rublux 0.1.0, a fan project that is not affiliated with Roblox Corporation. All artwork is original. Your account stays on this device.";
+            wrap: word-wrap;
+            color: Theme.muted;
+        }
+    }
+    Button { text: "Log out"; fill: Theme.raised; clicked => { App.log-out(); } }
+    Button {
+        text: root.confirm-delete ? "Keep my account" : "Delete account";
+        fill: root.confirm-delete ? Theme.raised : Theme.danger;
+        clicked => { root.confirm-delete = !root.confirm-delete; }
+    }
+    if root.confirm-delete: Card {
+        Label { text: "Enter your password to delete this account for good."; wrap: word-wrap; }
+        gone := Field { placeholder: "Password"; secret: true; }
+        Button {
+            text: "Delete forever";
+            fill: Theme.danger;
+            clicked => { if App.delete-account(gone.text) { root.confirm-delete = false; } }
+        }
+    }
+}

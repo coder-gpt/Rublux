@@ -1,0 +1,51 @@
+name: Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [android-app]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev
+      - run: cargo test --locked
+      - run: cargo install cargo-apk --version 0.10.0 --locked
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          KEY="$RUNNER_TEMP/release.keystore"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$KEY"
+            PASSWORD="$KEYSTORE_PASSWORD"
+          else
+            # Throwaway key: fine for testing, but a new build can't update an old install.
+            PASSWORD="android"
+            keytool -genkeypair -keystore "$KEY" -storepass "$PASSWORD" -keypass "$PASSWORD" \
+              -alias androiddebugkey -dname "CN=Rublux test" -keyalg RSA -keysize 2048 -validity 10000
+          fi
+          echo "CARGO_APK_RELEASE_KEYSTORE=$KEY" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+      - name: Build APK
+        run: |
+          export ANDROID_NDK_ROOT="$ANDROID_NDK_LATEST_HOME"
+          cargo apk build --lib --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rublux-apk
+          path: target/release/apk/rublux.apk
+          if-no-files-found: error

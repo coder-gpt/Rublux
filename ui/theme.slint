@@ -1,0 +1,73 @@
+export struct Look {
+    skin: color,
+    hat: int, hat-color: color, hat-accent: color,
+    face: int, face-color: color, face-accent: color,
+    shirt: int, shirt-color: color, shirt-accent: color,
+    pants: int, pants-color: color, pants-accent: color,
+    back: int, back-color: color, back-accent: color,
+}
+
+export struct Tile { id: int, name: string, genre: string, blurb: string, favorite: bool }
+
+export struct Entry { id: int, name: string, price: int, owned: bool, equipped: bool, head-only: bool, look: Look }
+
+export global Theme {
+    out property <color> bg: #14131a;
+    out property <color> surface: #1f1d29;
+    out property <color> raised: #2b2938;
+    out property <color> text: #f4f3f8;
+    out property <color> muted: #9e9bb0;
+    out property <color> accent: #7c5cff;
+    out property <color> play: #1fae7a;
+    out property <color> danger: #e5484d;
+    out property <color> gold: #ffd166;
+}
+
+export global App {
+    in property <bool> logged-in;
+    in property <string> username;
+    in property <int> bits;
+    in property <int> skin-index;
+    in property <bool> daily-ready;
+    in property <Look> my-look;
+    in property <[color]> skins;
+    in property <[string]> genres;
+    in property <[string]> slots;
+    in property <[string]> shop-slots;
+    in property <[Tile]> discover;
+    in property <[Tile]> recommended;
+    in property <[Tile]> recent;
+    in property <[Tile]> favorites;
+    in property <[Entry]> shop;
+    in property <[Entry]> wardrobe;
+
+    in-out property <string> query;
+    in-out property <int> genre;
+    in-out property <string> shop-query;
+    in-out property <int> shop-slot;
+    in-out property <int> wardrobe-slot;
+    in-out property <int> tab;
+    in-out property <Tile> selected;
+    in-out property <bool> detail-open;
+    in-out property <string> message;
+
+    callback log-in(string, string) -> bool;
+    callback sign-up(string, string, string) -> bool;
+    callback change-password(string, string) -> bool;
+    callback delete-account(string) -> bool;
+    callback log-out();
+    callback buy(int) -> bool;
+    callback toggle-equip(int);
+    callback set-skin(int);
+    callback toggle-favorite(int);
+    callback visit(int);
+    callback claim-daily();
+    callback filters-changed();
+
+    public function notify(text: string) { self.message = text; }
+    public function open-experience(t: Tile) {
+        self.selected = t;
+        self.detail-open = true;
+        self.visit(t.id);
+    }
+}

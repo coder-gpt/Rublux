@@ -1,0 +1,80 @@
+import { Look } from "theme.slint";
+
+component Box inherits Rectangle {
+    in property <float> gx;
+    in property <float> gy;
+    in property <float> gw;
+    in property <float> gh;
+    in property <float> gr: 0;
+    in property <length> unit;
+    in property <length> left;
+    in property <length> top;
+    x: self.left + self.gx * self.unit;
+    y: self.top + self.gy * self.unit;
+    width: self.gw * self.unit;
+    height: self.gh * self.unit;
+    border-radius: self.gr * self.unit;
+}
+
+// An original block character drawn on a 100 x 140 grid.
+// `head-only` zooms in on the head for hats, faces and profile pictures.
+export component Avatar inherits Rectangle {
+    in property <Look> look;
+    in property <bool> head-only;
+    clip: true;
+    property <length> u: head-only ? min(self.width / 58, self.height / 58) : min(self.width / 104, self.height / 144);
+    property <length> ox: self.width / 2 - 50 * u;
+    property <length> oy: head-only ? self.height / 2 - 25 * u : self.height / 2 - 70 * u;
+
+    // Back items sit behind the body.
+    if look.back == 1: Box { unit: u; left: ox; top: oy; gx: 18; gy: 46; gw: 64; gh: 80; gr: 8; background: look.back-color; }
+    if look.back == 1: Box { unit: u; left: ox; top: oy; gx: 18; gy: 114; gw: 64; gh: 12; gr: 6; background: look.back-accent; }
+    if look.back == 2: Box { unit: u; left: ox; top: oy; gx: 10; gy: 52; gw: 80; gh: 38; gr: 12; background: look.back-color; }
+    for w in look.back == 3 ? [0, 1, 2] : []: Box { unit: u; left: ox; top: oy; gx: w * 6; gy: 44 + w * 14; gw: 26 - w * 6; gh: 12; background: mod(w, 2) == 0 ? look.back-color : look.back-accent; }
+    for w in look.back == 3 ? [0, 1, 2] : []: Box { unit: u; left: ox; top: oy; gx: 74; gy: 44 + w * 14; gw: 26 - w * 6; gh: 12; background: mod(w, 2) == 0 ? look.back-color : look.back-accent; }
+
+    // Arms, torso and legs.
+    Box { unit: u; left: ox; top: oy; gx: 13; gy: 48; gw: 17; gh: 44; gr: 5; background: look.skin; }
+    Box { unit: u; left: ox; top: oy; gx: 70; gy: 48; gw: 17; gh: 44; gr: 5; background: look.skin; }
+    Box { unit: u; left: ox; top: oy; gx: 13; gy: 48; gw: 17; gh: look.shirt == 3 ? 38 : 18; gr: 5; background: look.shirt-color; }
+    Box { unit: u; left: ox; top: oy; gx: 70; gy: 48; gw: 17; gh: look.shirt == 3 ? 38 : 18; gr: 5; background: look.shirt-color; }
+    Box { unit: u; left: ox; top: oy; gx: 31; gy: 48; gw: 38; gh: 44; gr: 3; background: look.shirt-color; }
+    if look.shirt == 1: Box { unit: u; left: ox; top: oy; gx: 44; gy: 60; gw: 12; gh: 12; gr: 3; background: look.shirt-accent; }
+    if look.shirt == 2: Box { unit: u; left: ox; top: oy; gx: 31; gy: 63; gw: 38; gh: 7; background: look.shirt-accent; }
+    if look.shirt == 3: Box { unit: u; left: ox; top: oy; gx: 48.5; gy: 48; gw: 3; gh: 44; background: look.shirt-accent; }
+    Box { unit: u; left: ox; top: oy; gx: 31; gy: 93; gw: 18.5; gh: 44; gr: 3; background: look.pants-color; }
+    Box { unit: u; left: ox; top: oy; gx: 50.5; gy: 93; gw: 18.5; gh: 44; gr: 3; background: look.pants-color; }
+    Box { unit: u; left: ox; top: oy; gx: 31; gy: 130; gw: 18.5; gh: 7; gr: 3; background: look.pants == 0 ? #3a3945 : look.pants-accent; }
+    Box { unit: u; left: ox; top: oy; gx: 50.5; gy: 130; gw: 18.5; gh: 7; gr: 3; background: look.pants == 0 ? #3a3945 : look.pants-accent; }
+    if look.pants == 2: Box { unit: u; left: ox; top: oy; gx: 32; gy: 108; gw: 8; gh: 10; background: look.pants-accent; }
+    if look.pants == 2: Box { unit: u; left: ox; top: oy; gx: 60; gy: 108; gw: 8; gh: 10; background: look.pants-accent; }
+
+    // Head and face.
+    Box { unit: u; left: ox; top: oy; gx: 31; gy: 10; gw: 38; gh: 37; gr: 9; background: look.skin; }
+    if look.face == 0 || look.face == 1 || look.face == 4: Box { unit: u; left: ox; top: oy; gx: 40; gy: 23; gw: 5; gh: 7; gr: 2.5; background: #1b1b22; }
+    if look.face == 0 || look.face == 1 || look.face == 3 || look.face == 4: Box { unit: u; left: ox; top: oy; gx: 55; gy: 23; gw: 5; gh: 7; gr: 2.5; background: #1b1b22; }
+    if look.face == 3: Box { unit: u; left: ox; top: oy; gx: 39; gy: 26; gw: 8; gh: 2.5; gr: 1; background: #1b1b22; }
+    if look.face == 1 || look.face == 3: Box { unit: u; left: ox; top: oy; gx: 42; gy: 35; gw: 16; gh: 4; gr: 2; background: #1b1b22; }
+    if look.face == 1 || look.face == 3: Box { unit: u; left: ox; top: oy; gx: 40; gy: 32; gw: 4; gh: 5; gr: 2; background: #1b1b22; }
+    if look.face == 1 || look.face == 3: Box { unit: u; left: ox; top: oy; gx: 56; gy: 32; gw: 4; gh: 5; gr: 2; background: #1b1b22; }
+    if look.face == 2: Box { unit: u; left: ox; top: oy; gx: 36; gy: 22; gw: 28; gh: 9; gr: 3; background: look.face-color; }
+    if look.face == 2: Box { unit: u; left: ox; top: oy; gx: 39; gy: 24; gw: 7; gh: 2; background: look.face-accent; }
+    if look.face == 2: Box { unit: u; left: ox; top: oy; gx: 44; gy: 37; gw: 14; gh: 3; gr: 1.5; background: #1b1b22; }
+    if look.face == 4: Box { unit: u; left: ox; top: oy; gx: 46; gy: 34; gw: 8; gh: 9; gr: 4; background: #1b1b22; }
+
+    // Hats.
+    if look.hat == 1: Box { unit: u; left: ox; top: oy; gx: 30; gy: 5; gw: 40; gh: 13; gr: 6; background: look.hat-color; }
+    if look.hat == 1: Box { unit: u; left: ox; top: oy; gx: 50; gy: 14; gw: 28; gh: 5; gr: 2; background: look.hat-color; }
+    if look.hat == 1: Box { unit: u; left: ox; top: oy; gx: 46; gy: 8; gw: 8; gh: 6; gr: 2; background: look.hat-accent; }
+    if look.hat == 2: Box { unit: u; left: ox; top: oy; gx: 29; gy: 3; gw: 42; gh: 17; gr: 8; background: look.hat-color; }
+    if look.hat == 2: Box { unit: u; left: ox; top: oy; gx: 29; gy: 15; gw: 42; gh: 6; gr: 2; background: look.hat-accent; }
+    if look.hat == 3: Box { unit: u; left: ox; top: oy; gx: 32; gy: 8; gw: 36; gh: 9; background: look.hat-color; }
+    for p in look.hat == 3 ? [32, 46, 60] : []: Box { unit: u; left: ox; top: oy; gx: p; gy: 0; gw: 8; gh: 10; gr: 2; background: look.hat-color; }
+    if look.hat == 3: Box { unit: u; left: ox; top: oy; gx: 47; gy: 10; gw: 6; gh: 5; gr: 2; background: look.hat-accent; }
+    if look.hat == 4: Box { unit: u; left: ox; top: oy; gx: 36; gy: -3; gw: 28; gh: 19; gr: 2; background: look.hat-color; }
+    if look.hat == 4: Box { unit: u; left: ox; top: oy; gx: 36; gy: 8; gw: 28; gh: 5; background: look.hat-accent; }
+    if look.hat == 4: Box { unit: u; left: ox; top: oy; gx: 26; gy: 14; gw: 48; gh: 5; gr: 2; background: look.hat-color; }
+    if look.hat == 5: Box { unit: u; left: ox; top: oy; gx: 29; gy: 5; gw: 42; gh: 6; gr: 3; background: look.hat-accent; }
+    if look.hat == 5: Box { unit: u; left: ox; top: oy; gx: 25; gy: 19; gw: 10; gh: 18; gr: 4; background: look.hat-color; }
+    if look.hat == 5: Box { unit: u; left: ox; top: oy; gx: 65; gy: 19; gw: 10; gh: 18; gr: 4; background: look.hat-color; }
+}

@@ -1,0 +1,43 @@
+import { Theme, App } from "theme.slint";
+import { Label, Heading, Button, Field, Chips, Page, GameCard, Thumb } from "widgets.slint";
+
+export component DiscoverPage inherits Page {
+    property <length> card: (self.visible-width - 44px) / 2;
+    property <length> row-height: card * 0.625 + 58px;
+    Heading { text: "Discover"; }
+    Field {
+        placeholder: "Search experiences";
+        text <=> App.query;
+        edited => { App.filters-changed(); }
+    }
+    Chips { options: App.genres; current <=> App.genre; picked => { App.filters-changed(); } }
+    if App.discover.length == 0: Label { text: "No experiences match that search."; color: Theme.muted; }
+    Rectangle {
+        height: ceil(App.discover.length / 2) * root.row-height;
+        for tile[i] in App.discover: GameCard {
+            x: mod(i, 2) * (root.card + 12px);
+            y: floor(i / 2) * root.row-height;
+            width: root.card;
+            height: root.row-height - 8px;
+            tile: tile;
+        }
+    }
+}
+
+export component DetailPage inherits Page {
+    Button { text: "< Back"; fill: Theme.raised; clicked => { App.detail-open = false; } }
+    Thumb { experience: App.selected.id; height: (root.visible-width - 32px) * 0.625; }
+    Heading { text: App.selected.name; wrap: word-wrap; }
+    Label { text: App.selected.genre; color: Theme.muted; }
+    Label { text: App.selected.blurb; wrap: word-wrap; }
+    Button {
+        text: "Play";
+        fill: Theme.play;
+        clicked => { App.notify("Game worlds aren't built yet. Coming soon!"); }
+    }
+    Button {
+        text: App.selected.favorite ? "Remove from favorites" : "Add to favorites";
+        fill: Theme.raised;
+        clicked => { App.toggle-favorite(App.selected.id); }
+    }
+}

@@ -1,0 +1,116 @@
+import { Theme, App, Entry } from "theme.slint";
+import { Label, Heading, Button, Field, Chips, Page } from "widgets.slint";
+import { Avatar } from "avatar.slint";
+
+component ItemGrid inherits Rectangle {
+    in property <[Entry]> entries;
+    in property <bool> wardrobe;
+    callback picked(Entry);
+    property <length> card: (self.width - 20px) / 3;
+    property <length> row-height: card + 48px;
+    height: ceil(entries.length / 3) * row-height;
+    for entry[i] in root.entries: Rectangle {
+        x: mod(i, 3) * (root.card + 10px);
+        y: floor(i / 3) * root.row-height;
+        width: root.card;
+        height: root.row-height - 8px;
+        Rectangle {
+            y: 0;
+            height: root.card;
+            border-radius: 12px;
+            background: Theme.raised;
+            border-width: root.wardrobe && entry.equipped ? 2px : 0px;
+            border-color: Theme.play;
+            clip: true;
+            Avatar { width: parent.width - 8px; height: parent.height - 8px; look: entry.look; head-only: entry.head-only; }
+        }
+        Label { y: root.card + 2px; height: 18px; width: 100%; text: entry.name; font-size: 12px; overflow: elide; }
+        Label {
+            y: root.card + 20px;
+            height: 18px;
+            width: 100%;
+            font-size: 12px;
+            text: root.wardrobe ? (entry.equipped ? "Wearing" : "Tap to wear") : entry.owned ? "Owned" : entry.price + " Bits";
+            color: root.wardrobe ? (entry.equipped ? Theme.play : Theme.muted) : entry.owned ? Theme.muted : Theme.gold;
+        }
+        TouchArea { clicked => { root.picked(entry); } }
+    }
+}
+
+export component AvatarPage inherits VerticalLayout {
+    Rectangle {
+        height: min(250px, root.height * 0.4);
+        background: Theme.surface;
+        Avatar { width: 100%; height: parent.height - 16px; look: App.my-look; }
+    }
+    Page {
+        Label { text: "Body color"; color: Theme.muted; }
+        HorizontalLayout {
+            height: 34px;
+            spacing: 8px;
+            for tone[i] in App.skins: Rectangle {
+                border-radius: 8px;
+                background: tone;
+                border-width: i == App.skin-index ? 3px : 0px;
+                border-color: Theme.text;
+                TouchArea { clicked => { App.set-skin(i); } }
+            }
+        }
+        Chips { options: App.slots; current <=> App.wardrobe-slot; picked => { App.filters-changed(); } }
+        if App.wardrobe.length == 0: Label { text: "Nothing here yet."; color: Theme.muted; }
+        ItemGrid { entries: App.wardrobe; wardrobe: true; picked(e) => { App.toggle-equip(e.id); } }
+        Button { text: "Get more in the Catalog"; fill: Theme.raised; clicked => { App.tab = 3; } }
+    }
+}
+
+export component CatalogPage inherits Rectangle {
+    property <Entry> chosen;
+    in-out property <bool> open;
+    Page {
+        HorizontalLayout {
+            Heading { text: "Catalog"; horizontal-stretch: 1; }
+            Label { text: App.bits + " Bits"; color: Theme.gold; font-weight: 700; horizontal-stretch: 0; }
+        }
+        Field {
+            placeholder: "Search items";
+            text <=> App.shop-query;
+            edited => { App.filters-changed(); }
+        }
+        Chips { options: App.shop-slots; current <=> App.shop-slot; picked => { App.filters-changed(); } }
+        if App.shop.length == 0: Label { text: "No items match that search."; color: Theme.muted; }
+        ItemGrid { entries: App.shop; picked(e) => { root.chosen = e; root.open = true; } }
+    }
+    if root.open: Rectangle {
+        background: #000000b0;
+        TouchArea { clicked => { root.open = false; } }
+        Rectangle {
+            width: min(parent.width - 40px, 340px);
+            height: 390px;
+            border-radius: 16px;
+            background: Theme.surface;
+            TouchArea { }
+            VerticalLayout {
+                padding: 18px;
+                spacing: 10px;
+                Avatar { look: root.chosen.look; head-only: root.chosen.head-only; vertical-stretch: 1; }
+                Heading { text: root.chosen.name; horizontal-alignment: center; }
+                Label {
+                    text: root.chosen.owned ? "In your inventory" : root.chosen.price + " Bits";
+                    color: root.chosen.owned ? Theme.muted : Theme.gold;
+                    horizontal-alignment: center;
+                }
+                Button {
+                    text: root.chosen.owned ? "Open Avatar" : "Buy";
+                    fill: Theme.play;
+                    enabled: root.chosen.owned || App.bits >= root.chosen.price;
+                    clicked => {
+                        if root.chosen.owned { App.tab = 2; }
+                        else { App.buy(root.chosen.id); }
+                        root.open = false;
+                    }
+                }
+                Button { text: "Cancel"; fill: Theme.raised; clicked => { root.open = false; } }
+            }
+        }
+    }
+}

@@ -1,0 +1,97 @@
+import { Theme, App, Look, Tile, Entry } from "theme.slint";
+import { Label } from "widgets.slint";
+import { AuthScreen } from "auth.slint";
+import { HomePage } from "home.slint";
+import { DiscoverPage, DetailPage } from "discover.slint";
+import { AvatarPage, CatalogPage } from "shop.slint";
+import { MorePage } from "more.slint";
+
+export { App, Look, Tile, Entry }
+
+component NavItem inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    in property <int> index;
+    property <color> tint: App.tab == index ? Theme.accent.brighter(30%) : Theme.muted;
+    accessible-role: tab;
+    accessible-label: root.text;
+    VerticalLayout {
+        padding-top: 8px;
+        padding-bottom: 6px;
+        spacing: 3px;
+        Image { source: root.icon; colorize: root.tint; height: 24px; image-fit: contain; }
+        Label { text: root.text; color: root.tint; font-size: 11px; horizontal-alignment: center; }
+    }
+    TouchArea { clicked => { App.tab = root.index; App.detail-open = false; } }
+}
+
+export component AppWindow inherits Window {
+    title: "Rublux";
+    preferred-width: 390px;
+    preferred-height: 800px;
+    background: Theme.bg;
+    default-font-size: 14px;
+
+    // Android's back button: close the open page, then go Home, then leave the app.
+    forward-focus: keys;
+    keys := FocusScope {
+        x: root.safe-area-insets.left;
+        y: root.safe-area-insets.top;
+        width: root.width - root.safe-area-insets.left - root.safe-area-insets.right;
+        // Shrink above the on-screen keyboard so fields stay reachable.
+        height: (root.virtual-keyboard-size.height > 0px ? root.virtual-keyboard-position.y : root.height - root.safe-area-insets.bottom)
+            - root.safe-area-insets.top;
+        capture-key-pressed(event) => {
+            if event.text == Key.Back && App.logged-in {
+                if App.detail-open { App.detail-open = false; return accept; }
+                if App.tab != 0 { App.tab = 0; return accept; }
+            }
+            reject
+        }
+
+        if !App.logged-in: AuthScreen { }
+        if App.logged-in: VerticalLayout {
+            Rectangle {
+                vertical-stretch: 1;
+                if App.tab == 0 && !App.detail-open: HomePage { }
+                if App.tab == 1 && !App.detail-open: DiscoverPage { }
+                if App.tab == 2 && !App.detail-open: AvatarPage { }
+                if App.tab == 3 && !App.detail-open: CatalogPage { }
+                if App.tab == 4 && !App.detail-open: MorePage { }
+                if App.detail-open: DetailPage { }
+            }
+            Rectangle {
+                height: 58px;
+                background: Theme.surface;
+                HorizontalLayout {
+                    NavItem { index: 0; text: "Home"; icon: @image-url("../assets/icons/home.svg"); }
+                    NavItem { index: 1; text: "Discover"; icon: @image-url("../assets/icons/discover.svg"); }
+                    NavItem { index: 2; text: "Avatar"; icon: @image-url("../assets/icons/avatar.svg"); }
+                    NavItem { index: 3; text: "Catalog"; icon: @image-url("../assets/icons/catalog.svg"); }
+                    NavItem { index: 4; text: "More"; icon: @image-url("../assets/icons/more.svg"); }
+                }
+            }
+        }
+
+        if App.message != "": Rectangle {
+            y: parent.height - self.height - 70px;
+            width: min(parent.width - 32px, 360px);
+            height: toast.preferred-height + 24px;
+            border-radius: 12px;
+            background: #f4f3f8;
+            toast := Label {
+                width: parent.width - 24px;
+                text: App.message;
+                color: #14131a;
+                wrap: word-wrap;
+                horizontal-alignment: center;
+            }
+            TouchArea { clicked => { App.message = ""; } }
+        }
+        Timer {
+            interval: 2.6s;
+            running: App.message != "";
+            triggered => { App.message = ""; }
+        }
+    }
+}

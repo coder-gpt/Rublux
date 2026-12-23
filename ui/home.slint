@@ -1,0 +1,31 @@
+import { Theme, App } from "theme.slint";
+import { Label, Heading, Button, Page, Shelf } from "widgets.slint";
+import { Avatar } from "avatar.slint";
+
+export component HomePage inherits Page {
+    HorizontalLayout {
+        spacing: 14px;
+        Rectangle {
+            width: 72px;
+            height: 72px;
+            border-radius: 36px;
+            background: Theme.raised;
+            clip: true;
+            Avatar { look: App.my-look; head-only: true; }
+            TouchArea { clicked => { App.tab = 2; } }
+        }
+        VerticalLayout {
+            alignment: center;
+            Heading { text: "Hello, " + App.username; overflow: elide; }
+            Label { text: App.bits + " Bits"; color: Theme.gold; }
+        }
+    }
+    if App.daily-ready: Button {
+        text: "Claim 100 daily Bits";
+        fill: Theme.play;
+        clicked => { App.claim-daily(); }
+    }
+    if App.recent.length > 0: Shelf { title: "Continue"; tiles: App.recent; }
+    if App.favorites.length > 0: Shelf { title: "Favorites"; tiles: App.favorites; }
+    Shelf { title: "Recommended for you"; tiles: App.recommended; }
+}

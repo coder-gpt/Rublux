@@ -1,0 +1,159 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme, App, Tile } from "theme.slint";
+
+export component Label inherits Text {
+    color: Theme.text;
+    font-size: 14px;
+    vertical-alignment: center;
+}
+
+export component Heading inherits Label {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <color> fill: Theme.accent;
+    in property <bool> enabled: true;
+    callback clicked;
+    height: 46px;
+    min-width: label.preferred-width + 28px;
+    border-radius: 10px;
+    background: !root.enabled ? Theme.raised : touch.pressed ? root.fill.darker(25%) : root.fill;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { touch.clicked(); }
+    label := Label {
+        text: root.text;
+        horizontal-alignment: center;
+        font-weight: 700;
+        color: root.enabled ? #ffffff : Theme.muted;
+    }
+    touch := TouchArea {
+        clicked => { if root.enabled { root.clicked(); } }
+    }
+}
+
+export component Link inherits Label {
+    callback clicked;
+    color: Theme.accent.brighter(30%);
+    horizontal-alignment: center;
+    height: 40px;
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+export component Field inherits Rectangle {
+    in property <string> placeholder;
+    in property <bool> secret;
+    in-out property <string> text <=> input.text;
+    callback edited;
+    callback accepted;
+    height: 46px;
+    border-radius: 10px;
+    background: Theme.raised;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : transparent;
+    clip: true;
+    Label {
+        x: 14px;
+        text: root.placeholder;
+        color: Theme.muted;
+        visible: input.text == "" && input.preedit-text == "";
+    }
+    TouchArea { clicked => { input.focus(); } }
+    input := TextInput {
+        x: 14px;
+        width: parent.width - 28px;
+        height: 100%;
+        color: Theme.text;
+        font-size: 15px;
+        single-line: true;
+        vertical-alignment: center;
+        input-type: root.secret ? InputType.password : InputType.text;
+        accessible-label: root.placeholder;
+        edited => { root.edited(); }
+        accepted => { root.accepted(); }
+    }
+}
+
+export component Chips inherits Flickable {
+    in property <[string]> options;
+    in-out property <int> current;
+    callback picked;
+    height: 36px;
+    content-width: max(self.width, row.preferred-width);
+    row := HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        for option[i] in root.options: Rectangle {
+            width: chip.preferred-width + 28px;
+            border-radius: 18px;
+            background: i == root.current ? Theme.accent : Theme.raised;
+            chip := Label { text: option; horizontal-alignment: center; }
+            TouchArea { clicked => { root.current = i; root.picked(); } }
+        }
+    }
+}
+
+// A vertically scrolling page with standard padding.
+export component Page inherits ScrollView {
+    horizontal-scrollbar-policy: always-off;
+    vertical-scrollbar-policy: always-off;
+    content-width: self.visible-width;
+    VerticalLayout {
+        alignment: start;
+        padding: 16px;
+        spacing: 14px;
+        @children
+    }
+}
+
+export component Thumb inherits Rectangle {
+    in property <int> experience;
+    border-radius: 12px;
+    clip: true;
+    Image {
+        width: 100%;
+        height: 100%;
+        image-fit: cover;
+        source: root.experience == 0 ? @image-url("../assets/games/0.svg")
+            : root.experience == 1 ? @image-url("../assets/games/1.svg")
+            : root.experience == 2 ? @image-url("../assets/games/2.svg")
+            : root.experience == 3 ? @image-url("../assets/games/3.svg")
+            : root.experience == 4 ? @image-url("../assets/games/4.svg")
+            : root.experience == 5 ? @image-url("../assets/games/5.svg")
+            : root.experience == 6 ? @image-url("../assets/games/6.svg")
+            : @image-url("../assets/games/7.svg");
+    }
+}
+
+export component GameCard inherits Rectangle {
+    in property <Tile> tile;
+    VerticalLayout {
+        spacing: 4px;
+        Thumb { experience: root.tile.id; height: root.width * 0.625; }
+        Label { text: root.tile.name; font-weight: 700; overflow: elide; }
+        Label { text: root.tile.genre; color: Theme.muted; font-size: 12px; }
+    }
+    TouchArea { clicked => { App.open-experience(root.tile); } }
+}
+
+// A sideways-scrolling row of games.
+export component Shelf inherits VerticalLayout {
+    in property <string> title;
+    in property <[Tile]> tiles;
+    spacing: 8px;
+    Label { text: root.title; font-size: 16px; font-weight: 700; }
+    Flickable {
+        height: 144px;
+        content-width: max(self.width, root.tiles.length * 162px);
+        for tile[i] in root.tiles: GameCard {
+            x: i * 162px;
+            y: 0;
+            width: 150px;
+            height: 144px;
+            tile: tile;
+        }
+    }
+}

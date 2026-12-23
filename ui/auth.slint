@@ -1,0 +1,84 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme, App } from "theme.slint";
+import { Label, Heading, Button, Field, Link } from "widgets.slint";
+
+export component AuthScreen inherits ScrollView {
+    property <bool> signing-up;
+    horizontal-scrollbar-policy: always-off;
+    vertical-scrollbar-policy: always-off;
+    content-width: self.visible-width;
+
+    function submit() {
+        if root.signing-up {
+            if App.sign-up(user.text, pass.text, confirm.text) { root.reset(); }
+        } else if App.log-in(user.text, pass.text) {
+            root.reset();
+        }
+    }
+    function reset() {
+        user.text = "";
+        pass.text = "";
+        confirm.text = "";
+        root.signing-up = false;
+        App.tab = 0;
+        App.detail-open = false;
+    }
+
+    HorizontalLayout {
+        alignment: center;
+        VerticalLayout {
+            width: min(root.visible-width - 40px, 380px);
+            padding-top: 40px;
+            padding-bottom: 24px;
+            spacing: 12px;
+            alignment: start;
+            Image { source: @image-url("../assets/logo.svg"); height: 76px; image-fit: contain; }
+            Label { text: "RUBLUX"; font-size: 32px; font-weight: 900; letter-spacing: 4px; horizontal-alignment: center; }
+            Label { text: "Play, create and dress up your block self."; color: Theme.muted; horizontal-alignment: center; }
+            Rectangle {
+                background: Theme.surface;
+                border-radius: 16px;
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 12px;
+                    Heading { text: root.signing-up ? "Create account" : "Log in"; }
+                    user := Field { placeholder: "Username"; }
+                    pass := Field {
+                        placeholder: "Password";
+                        secret: !show.on;
+                        accepted => { if !root.signing-up { root.submit(); } }
+                    }
+                    confirm := Field {
+                        placeholder: "Confirm password";
+                        secret: !show.on;
+                        visible: root.signing-up;
+                        height: root.signing-up ? 46px : 0px;
+                    }
+                    show := Link {
+                        property <bool> on;
+                        height: 24px;
+                        horizontal-alignment: right;
+                        text: self.on ? "Hide password" : "Show password";
+                        clicked => { self.on = !self.on; }
+                    }
+                    Button {
+                        text: root.signing-up ? "Sign Up" : "Log In";
+                        fill: root.signing-up ? Theme.play : Theme.accent;
+                        clicked => { root.submit(); }
+                    }
+                    if root.signing-up: Label {
+                        text: "Your account is saved only on this device. Don't reuse a password from Roblox or any other site.";
+                        color: Theme.muted;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            Link {
+                text: root.signing-up ? "Already have an account? Log in" : "New here? Create an account";
+                clicked => { root.signing-up = !root.signing-up; }
+            }
+            Label { text: "Fan project. Not affiliated with Roblox."; color: Theme.muted; font-size: 11px; horizontal-alignment: center; }
+        }
+    }
+}
